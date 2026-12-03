@@ -3,18 +3,17 @@ import { body } from 'express-validator';
 
 import workspaceController from '../controllers/workspaceController.js';
 import workspaceDetailsController from '../controllers/workspaceDetailsController.js';
+import projectController from '../controllers/projectController.js';
 
 import requireAuth from '../middleware/requireAuth.js';
 
 const router = express.Router();
 
-// All workspace routes require authentication
 router.use(requireAuth);
 
-// Display workspace creation page
+// Workspace creation
 router.get('/create', workspaceController.showCreateWorkspace);
 
-// Validate workspace creation form
 const workspaceValidation = [
     body('workspace_name')
         .trim()
@@ -28,14 +27,29 @@ const workspaceValidation = [
         .withMessage('Please select a valid workspace type.')
 ];
 
-// Create a workspace
 router.post(
     '/create',
     workspaceValidation,
     workspaceController.createWorkspace
 );
 
-// Display individual workspace details
+// Project routes
+router.get(
+    '/:workspaceId/projects',
+    projectController.showProjects
+);
+
+router.get(
+    '/:workspaceId/projects/create',
+    projectController.showCreateProject
+);
+
+router.post(
+    '/:workspaceId/projects/create',
+    projectController.createProject
+);
+
+// Workspace details
 router.get(
     '/:workspaceId',
     workspaceDetailsController.showWorkspaceDetails

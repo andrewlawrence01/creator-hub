@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Project | CreatorHub</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+    <main class="container">
+        <header>
+            <h1>Create a Project</h1>
+            <p>Add a new project to <%= workspace.workspace_name %>.</p>
+        </header>
+
+        <nav>
+            <a href="/dashboard">Dashboard</a>
+            <a href="/workspaces/<%= workspace.workspace_id %>">Workspace</a>
+            <a href="/workspaces/<%= workspace.workspace_id %>/projects">
+                Projects
+            </a>
+        </nav>
+
+        <section>
+            <% if (errors && errors.length > 0) { %>
+                <div class="error-message" role="alert">
+                    <% errors.forEach(error => { %>
+                        <p><%= error %></p>
+                    <% }); %>
+                </div>
+            <% } %>
+
+            <form
+                action="/workspaces/<%= workspace.workspace_id %>/projects/create"
+                method="POST"
+            >
+                <div class="form-group">
+                    <label for="project_name">Project Name</label>
+                    <input
+                        type="text"
+                        id="project_name"
+                        name="project_name"
+                        maxlength="150"
+                        value="<%= formData.project_name || '' %>"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <textarea
+                        id="description"
+                        name="description"
+                        rows="5"
+                    ><%= formData.description || '' %></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="project_status">Project Status</label>
+                    <select id="project_status" name="project_status">
+                        <option value="planning"
+                            <%= formData.project_status === 'planning' ? 'selected' : '' %>>
+                            Planning
+                        </option>
+                        <option value="active"
+                            <%= formData.project_status === 'active' ? 'selected' : '' %>>
+                            Active
+                        </option>
+                        <option value="on_hold"
+                            <%= formData.project_status === 'on_hold' ? 'selected' : '' %>>
+                            On Hold
+                        </option>
+                        <option value="completed"
+                            <%= formData.project_status === 'completed' ? 'selected' : '' %>>
+                            Completed
+                        </option>
+                        <option value="archived"
+                            <%= formData.project_status === 'archived' ? 'selected' : '' %>>
+                            Archived
+                        </option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="start_date">Start Date</label>
+                    <input
+                        type="date"
+                        id="start_date"
+                        name="start_date"
+                        value="<%= formData.start_date || '' %>"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="target_date">Target Date</label>
+                    <input
+                        type="date"
+                        id="target_date"
+                        name="target_date"
+                        value="<%= formData.target_date || '' %>"
+                    >
+                </div>
+
+                <button type="submit">Create Project</button>
+
+                <a href="/workspaces/<%= workspace.workspace_id %>/projects">
+                    Cancel
+                </a>
+            </form>
+        </section>
+    </main>
+</body>
+</html>

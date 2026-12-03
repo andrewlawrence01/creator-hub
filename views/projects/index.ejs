@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projects | CreatorHub</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+    <main class="container">
+        <header>
+            <h1><%= workspace.workspace_name %></h1>
+            <p>Manage your workspace projects.</p>
+        </header>
+
+        <nav>
+            <a href="/dashboard">Dashboard</a>
+            <a href="/workspaces/<%= workspace.workspace_id %>">Workspace</a>
+        </nav>
+
+        <section>
+            <div class="section-heading">
+                <h2>Projects</h2>
+                <a href="/workspaces/<%= workspace.workspace_id %>/projects/create"
+                   class="button">
+                    Create Project
+                </a>
+            </div>
+
+            <% if (projects.length === 0) { %>
+                <p>No projects yet. Create your first project to get started.</p>
+            <% } else { %>
+                <div class="project-list">
+                    <% projects.forEach(project => { %>
+                        <article class="project-card">
+                            <h3><%= project.project_name %></h3>
+
+                            <p>
+                                <%= project.description || 'No description provided.' %>
+                            </p>
+
+                            <p>
+                                <strong>Status:</strong>
+                                <%= project.project_status.replace('_', ' ') %>
+                            </p>
+
+                            <% if (project.start_date) { %>
+                                <p>
+                                    <strong>Start date:</strong>
+                                    <%= new Date(project.start_date).toLocaleDateString() %>
+                                </p>
+                            <% } %>
+
+                            <% if (project.target_date) { %>
+                                <p>
+                                    <strong>Target date:</strong>
+                                    <%= new Date(project.target_date).toLocaleDateString() %>
+                                </p>
+                            <% } %>
+                        </article>
+                    <% }); %>
+                </div>
+            <% } %>
+        </section>
+    </main>
+</body>
+</html>
