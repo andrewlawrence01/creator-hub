@@ -7,7 +7,11 @@ async function showWorkspaceDetails(req, res) {
 
     // Validate workspace ID
     if (!Number.isInteger(workspaceId) || workspaceId <= 0) {
-        return res.status(400).send('Invalid workspace ID.');
+        return res.status(400).render('error', {
+            user: req.session.user,
+            statusCode: 400,
+            message: 'The workspace ID is invalid.'
+        });
     }
 
     try {
@@ -19,7 +23,11 @@ async function showWorkspaceDetails(req, res) {
 
         // Prevent unauthorized workspace access
         if (!workspace) {
-            return res.status(404).send('Workspace not found.');
+            return res.status(404).render('error', {
+                user: req.session.user,
+                statusCode: 404,
+                message: 'The workspace could not be found, or you do not have access to it.'
+            });
         }
 
         res.render('workspaces/details', {
@@ -28,11 +36,13 @@ async function showWorkspaceDetails(req, res) {
         });
 
     } catch (error) {
-        console.error('Workspace details error:', error.message);
+        console.error('Workspace details error:', error);
 
-        res.status(500).send(
-            'Unable to load workspace details. Please try again.'
-        );
+        return res.status(500).render('error', {
+            user: req.session.user,
+            statusCode: 500,
+            message: 'We were unable to load this workspace. Please try again.'
+        });
     }
 }
 

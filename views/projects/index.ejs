@@ -21,19 +21,32 @@
         <section>
             <div class="section-heading">
                 <h2>Projects</h2>
-                <a href="/workspaces/<%= workspace.workspace_id %>/projects/create"
-                   class="button">
+
+                <a
+                    href="/workspaces/<%= workspace.workspace_id %>/projects/create"
+                    class="button"
+                >
                     Create Project
                 </a>
             </div>
 
             <% if (projects.length === 0) { %>
+
                 <p>No projects yet. Create your first project to get started.</p>
+
             <% } else { %>
+
                 <div class="project-list">
+
                     <% projects.forEach(project => { %>
+
                         <article class="project-card">
-                            <h3><%= project.project_name %></h3>
+
+                            <h3>
+                                <a href="/workspaces/<%= workspace.workspace_id %>/projects/<%= project.project_id %>">
+                                    <%= project.project_name %>
+                                </a>
+                            </h3>
 
                             <p>
                                 <%= project.description || 'No description provided.' %>
@@ -57,9 +70,17 @@
                                     <%= new Date(project.target_date).toLocaleDateString() %>
                                 </p>
                             <% } %>
+
+                            <a href="/workspaces/<%= workspace.workspace_id %>/projects/<%= project.project_id %>">
+                                View Project Details &rarr;
+                            </a>
+
                         </article>
+
                     <% }); %>
+
                 </div>
+
             <% } %>
         </section>
     </main>

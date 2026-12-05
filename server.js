@@ -103,6 +103,30 @@ app.get('/health/db', async (req, res) => {
     }
 });
 
+// Handle pages that do not exist
+app.use((req, res) => {
+    res.status(404).render('error', {
+        user: req.session?.user || null,
+        statusCode: 404,
+        message: 'The page you are looking for could not be found.'
+    });
+});
+
+// Handle unexpected application errors
+app.use((error, req, res, next) => {
+    console.error('Application error:', error);
+
+    if (res.headersSent) {
+        return next(error);
+    }
+
+    res.status(500).render('error', {
+        user: req.session?.user || null,
+        statusCode: 500,
+        message: 'Something went wrong on our end. Please try again.'
+    });
+});
+
 // Start server
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`CreatorHub is running on port ${PORT}`);

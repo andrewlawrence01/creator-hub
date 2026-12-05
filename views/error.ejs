@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Error | CreatorHub</title>
+    <link rel="stylesheet" href="/css/styles.css">
+
+    <style>
+        .error-page {
+            min-height: 80vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .error-card {
+            width: 100%;
+            max-width: 550px;
+            padding: 3rem 2rem;
+            text-align: center;
+            border-radius: 12px;
+            background: var(--card-bg, #ffffff);
+            color: var(--text-color, #1e293b);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .error-code {
+            font-size: 3rem;
+            font-weight: 700;
+            color: var(--primary-color, #006eb6);
+            margin-bottom: 0.5rem;
+        }
+
+        .error-card h1 {
+            margin-bottom: 1rem;
+        }
+
+        .error-card p {
+            line-height: 1.6;
+        }
+
+        .error-home-link {
+            display: inline-block;
+            margin-top: 1.5rem;
+            padding: 0.8rem 1.5rem;
+            border-radius: 8px;
+            background: var(--primary-color, #006eb6);
+            color: white;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .error-home-link:hover {
+            opacity: 0.9;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="error-page">
+        <section class="error-card">
+            <div class="error-code">
+                <%= statusCode || 500 %>
+            </div>
+
+            <h1>Something Went Wrong</h1>
+
+            <p>
+                <%= message || 'Something unexpected happened. Please try again.' %>
+            </p>
+
+            <a href="/" class="error-home-link">
+                Return to CreatorHub
+            </a>
+        </section>
+    </main>
+</body>
+</html>

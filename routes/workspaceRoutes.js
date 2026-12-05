@@ -40,6 +40,22 @@ router.get(
 );
 
 router.get(
+    '/:workspaceId/projects/:projectId',
+    projectController.showProjectDetails
+);
+
+// Edit project routes
+router.get(
+    '/:workspaceId/projects/:projectId/edit',
+    projectController.showEditProject
+);
+
+router.post(
+    '/:workspaceId/projects/:projectId/edit',
+    projectController.editProject
+);
+
+router.get(
     '/:workspaceId/projects/create',
     projectController.showCreateProject
 );

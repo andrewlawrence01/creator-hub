@@ -16,11 +16,13 @@ async function showDashboard(req, res) {
         });
 
     } catch (error) {
-        console.error('Dashboard error:', error.message);
+        console.error('Dashboard error:', error);
 
-        res.status(500).send(
-            'Unable to load your dashboard. Please try again.'
-        );
+        return res.status(500).render('error', {
+            user: req.session.user,
+            statusCode: 500,
+            message: 'Unable to load your dashboard. Please try again.'
+        });
     }
 }
 

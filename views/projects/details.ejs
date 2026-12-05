@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= project.project_name %> | CreatorHub</title>
+    <link rel="stylesheet" href="/css/styles.css">
+
+    <style>
+        .project-details {
+            max-width: 1000px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .project-card {
+            padding: 30px;
+            margin-top: 25px;
+            background: var(--card-background, #ffffff);
+            border: 1px solid var(--border-color, #e2e8f0);
+            border-radius: 14px;
+        }
+
+        .project-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .project-tag {
+            padding: 7px 12px;
+            border-radius: 20px;
+            background: var(--tag-background, #e2e8f0);
+            color: var(--text-color, #1e293b);
+        }
+
+        .project-description {
+            white-space: pre-wrap;
+            line-height: 1.7;
+        }
+
+        .back-link {
+            color: var(--primary-color, #2563eb);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <nav>
+            <a href="/dashboard" class="logo">CreatorHub</a>
+
+            <div>
+                <span>Welcome, <%= user.first_name %></span>
+
+                <form action="/auth/logout" method="POST"
+                      style="display: inline;">
+                    <button type="submit">Sign Out</button>
+                </form>
+            </div>
+        </nav>
+    </header>
+
+    <main class="project-details">
+
+        <a
+            href="/workspaces/<%= workspace.workspace_id %>/projects"
+            class="back-link"
+        >
+            &larr; Back to Projects
+        </a>
+
+        <div class="project-actions">
+            <a href="/workspaces/<%= workspace.workspace_id %>/projects/<%= project.project_id %>/edit" class="back-link">Edit Project</a>
+        </div>
+
+        <section class="project-card">
+            <h1><%= project.project_name %></h1>
+
+            <div class="project-meta">
+                <span class="project-tag">
+                    Status:
+                    <%= project.project_status.replaceAll('_', ' ') %>
+                </span>
+
+                <span class="project-tag">
+                    Workspace: <%= workspace.workspace_name %>
+                </span>
+            </div>
+
+            <h2>Description</h2>
+
+            <p class="project-description">
+                <%= project.description || 'No description provided.' %>
+            </p>
+
+            <h2>Project Timeline</h2>
+
+            <p>
+                <strong>Start Date:</strong>
+                <%= project.start_date
+                    ? new Date(project.start_date).toLocaleDateString()
+                    : 'Not set' %>
+            </p>
+
+            <p>
+                <strong>Target Date:</strong>
+                <%= project.target_date
+                    ? new Date(project.target_date).toLocaleDateString()
+                    : 'Not set' %>
+            </p>
+
+            <h2>Project Information</h2>
+
+            <p>
+                <strong>Created By:</strong>
+                <%= project.creator_first_name %>
+                <%= project.creator_last_name %>
+            </p>
+
+            <p>
+                <strong>Created:</strong>
+                <%= new Date(project.created_at).toLocaleDateString() %>
+            </p>
+
+        </section>
+    </main>
+</body>
+</html>
