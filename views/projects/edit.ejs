@@ -4,106 +4,49 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edit <%= project.project_name %> | CreatorHub</title>
-
     <link rel="stylesheet" href="/css/styles.css">
-
-    <style>
-        .edit-project {
-            max-width: 800px;
-            margin: 40px auto;
-            padding: 0 20px;
-        }
-
-        .edit-project-card {
-            padding: 30px;
-            background: var(--card-background, #ffffff);
-            border: 1px solid var(--border-color, #e2e8f0);
-            border-radius: 14px;
-        }
-
-        .form-group {
-            margin-bottom: 20px;
-        }
-
-        .form-group label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: 600;
-        }
-
-        .form-group input,
-        .form-group textarea,
-        .form-group select {
-            width: 100%;
-            padding: 12px;
-            border: 1px solid var(--border-color, #e2e8f0);
-            border-radius: 8px;
-            background: var(--card-background, #ffffff);
-            color: var(--text-color, #1e293b);
-            font: inherit;
-        }
-
-        .form-group textarea {
-            resize: vertical;
-        }
-
-        .error-message {
-            padding: 12px 16px;
-            margin-bottom: 20px;
-            border-radius: 8px;
-            background: #fee2e2;
-            color: #991b1b;
-        }
-
-        .form-actions {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 15px;
-        }
-
-        .back-link {
-            color: var(--primary-color, #2563eb);
-            text-decoration: none;
-            font-weight: 600;
-        }
-    </style>
 </head>
 
 <body>
 
-    <header>
+    <header class="site-header">
         <nav>
             <a href="/dashboard" class="logo">CreatorHub</a>
-
             <div>
                 <span>Welcome, <%= user.first_name %></span>
-
-                <form action="/auth/logout" method="POST"
-                      style="display: inline;">
+                <form action="/auth/logout" method="POST">
                     <button type="submit">Sign Out</button>
                 </form>
             </div>
         </nav>
     </header>
 
-    <main class="edit-project">
+    <main class="edit-project-container">
 
-        <a
-            href="/workspaces/<%= workspace.workspace_id %>/projects/<%= project.project_id %>"
-            class="back-link"
-        >
-            &larr; Back to Project
-        </a>
+        <section class="edit-project-heading">
+            <h1>Edit Project</h1>
+            <p>
+                Make changes to
+                <strong><%= project.project_name %></strong>
+                and keep your project up to date.
+            </p>
+        </section>
+
+        <div class="edit-project-toolbar">
+            <a
+                href="/workspaces/<%= workspace.workspace_id %>/projects/<%= project.project_id %>"
+                class="secondary-button"
+            >
+                &larr; Back to Project
+            </a>
+        </div>
 
         <section class="edit-project-card">
 
-            <h1>Edit Project</h1>
-
-            <p>
-                Update the information for
-                <strong><%= project.project_name %></strong>.
-            </p>
+            <div class="edit-project-card-heading">
+                <h2>Project Information</h2>
+                <p>Update the details below and save your changes.</p>
+            </div>
 
             <% if (errors && errors.length > 0) { %>
                 <div class="error-message" role="alert">
@@ -116,6 +59,7 @@
             <form
                 action="/workspaces/<%= workspace.workspace_id %>/projects/<%= project.project_id %>/edit"
                 method="POST"
+                class="edit-project-form"
             >
 
                 <div class="form-group">
@@ -170,35 +114,39 @@
                     </select>
                 </div>
 
-                <div class="form-group">
-                    <label for="start_date">Start Date</label>
-                    <input
-                        type="date"
-                        id="start_date"
-                        name="start_date"
-                        value="<%= project.start_date ? new Date(project.start_date).toISOString().slice(0, 10) : '' %>"
-                    >
+                <div class="edit-project-date-grid">
+                    <div class="form-group">
+                        <label for="start_date">Start Date</label>
+                        <input
+                            type="date"
+                            id="start_date"
+                            name="start_date"
+                            value="<%= project.start_date ? new Date(project.start_date).toISOString().slice(0, 10) : '' %>"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="target_date">Target Date</label>
+                        <input
+                            type="date"
+                            id="target_date"
+                            name="target_date"
+                            value="<%= project.target_date ? new Date(project.target_date).toISOString().slice(0, 10) : '' %>"
+                        >
+                    </div>
                 </div>
 
-                <div class="form-group">
-                    <label for="target_date">Target Date</label>
-                    <input
-                        type="date"
-                        id="target_date"
-                        name="target_date"
-                        value="<%= project.target_date ? new Date(project.target_date).toISOString().slice(0, 10) : '' %>"
-                    >
-                </div>
-
-                <div class="form-actions">
-                    <button type="submit">Save Changes</button>
-
+                <div class="edit-project-actions">
                     <a
                         href="/workspaces/<%= workspace.workspace_id %>/projects/<%= project.project_id %>"
-                        class="back-link"
+                        class="secondary-button"
                     >
                         Cancel
                     </a>
+
+                    <button type="submit" class="dashboard-button">
+                        Save Changes
+                    </button>
                 </div>
 
             </form>

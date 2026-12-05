@@ -33,12 +33,44 @@ router.post(
     workspaceController.createWorkspace
 );
 
+
 // Project routes
+
+// Create project
+router.get(
+    '/:workspaceId/projects/create',
+    projectController.showCreateProject
+);
+
+router.post(
+    '/:workspaceId/projects/create',
+    projectController.createProject
+);
+
+// View projects
 router.get(
     '/:workspaceId/projects',
     projectController.showProjects
 );
 
+// Edit project routes
+router.get(
+    '/:workspaceId/projects/:projectId/edit',
+    projectController.showEditProject
+);
+
+router.post(
+    '/:workspaceId/projects/:projectId/edit',
+    projectController.editProject
+);
+
+// Delete a project
+router.post(
+    '/:workspaceId/projects/:projectId/delete',
+    projectController.deleteProject
+);
+
+// View individual project details
 router.get(
     '/:workspaceId/projects/:projectId',
     projectController.showProjectDetails
@@ -53,6 +85,12 @@ router.get(
 router.post(
     '/:workspaceId/projects/:projectId/edit',
     projectController.editProject
+);
+
+// Delete a project
+router.post(
+    '/:workspaceId/projects/:projectId/delete',
+    projectController.deleteProject
 );
 
 router.get(

@@ -336,11 +336,103 @@ async function editProject(req, res) {
     }
 }
 
+
+// Delete a project
+async function deleteProject(req, res) {
+    const workspaceId = Number(req.params.workspaceId);
+    const projectId = Number(req.params.projectId);
+    const userId = req.session.user.user_id;
+
+    try {
+        // Validate IDs
+        if (
+            !Number.isInteger(workspaceId) ||
+            workspaceId <= 0 ||
+            !Number.isInteger(projectId) ||
+            projectId <= 0
+        ) {
+            return res.status(400).render('error', {
+                user: req.session.user,
+                statusCode: 400,
+                message: 'The project or workspace ID is invalid.'
+            });
+        }
+
+        // Verify workspace membership
+        const workspace = await workspaceModel.getWorkspaceById(
+            workspaceId,
+            userId
+        );
+
+        if (!workspace) {
+            return res.status(404).render('error', {
+                user: req.session.user,
+                statusCode: 404,
+                message: 'The workspace could not be found.'
+            });
+        }
+
+        // Verify deletion permissions
+        if (!canManageProjects(workspace)) {
+            return res.status(403).render('error', {
+                user: req.session.user,
+                statusCode: 403,
+                message: 'You do not have permission to delete projects.'
+            });
+        }
+
+        // Verify that the project exists
+        const project = await projectModel.getProjectById(
+            projectId,
+            workspaceId,
+            userId
+        );
+
+        if (!project) {
+            return res.status(404).render('error', {
+                user: req.session.user,
+                statusCode: 404,
+                message: 'The project could not be found.'
+            });
+        }
+
+        // Delete the project
+        const deleted = await projectModel.deleteProject(
+            projectId,
+            workspaceId,
+            userId
+        );
+
+        if (!deleted) {
+            return res.status(500).render('error', {
+                user: req.session.user,
+                statusCode: 500,
+                message: 'Unable to delete this project. Please try again.'
+            });
+        }
+
+        // Return to the workspace project list
+        return res.redirect(
+            `/workspaces/${workspaceId}/projects`
+        );
+
+    } catch (error) {
+        console.error('Delete project error:', error);
+
+        return res.status(500).render('error', {
+            user: req.session.user,
+            statusCode: 500,
+            message: 'Something went wrong while deleting this project.'
+        });
+    }
+}
+
 export default {
     showProjects,
     showProjectDetails,
     showCreateProject,
     createProject,
     showEditProject,
-    editProject
+    editProject,
+    deleteProject
 };

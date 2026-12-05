@@ -7,21 +7,46 @@
     <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
-    <main class="container">
-        <header>
-            <h1>Create a Project</h1>
-            <p>Add a new project to <%= workspace.workspace_name %>.</p>
-        </header>
 
+    <header class="site-header">
         <nav>
-            <a href="/dashboard">Dashboard</a>
-            <a href="/workspaces/<%= workspace.workspace_id %>">Workspace</a>
-            <a href="/workspaces/<%= workspace.workspace_id %>/projects">
-                Projects
-            </a>
+            <a href="/dashboard" class="logo">CreatorHub</a>
+            <div>
+                <span>Welcome, <%= user.first_name %></span>
+                <form action="/auth/logout" method="POST">
+                    <button type="submit">Sign Out</button>
+                </form>
+            </div>
         </nav>
+    </header>
 
-        <section>
+    <main class="project-form-container">
+
+        <section class="project-form-heading">
+            <h1>Create a Project</h1>
+            <p>
+                Add a new project to
+                <strong><%= workspace.workspace_name %></strong>
+                and keep your creative work organized.
+            </p>
+        </section>
+
+        <div class="project-form-toolbar">
+            <a
+                href="/workspaces/<%= workspace.workspace_id %>/projects"
+                class="secondary-button"
+            >
+                &larr; Back to Projects
+            </a>
+        </div>
+
+        <section class="project-form-card">
+
+            <div class="project-form-card-heading">
+                <h2>Project Details</h2>
+                <p>Fill in the information below to get your project started.</p>
+            </div>
+
             <% if (errors && errors.length > 0) { %>
                 <div class="error-message" role="alert">
                     <% errors.forEach(error => { %>
@@ -33,7 +58,9 @@
             <form
                 action="/workspaces/<%= workspace.workspace_id %>/projects/create"
                 method="POST"
+                class="project-form"
             >
+
                 <div class="form-group">
                     <label for="project_name">Project Name</label>
                     <input
@@ -41,6 +68,7 @@
                         id="project_name"
                         name="project_name"
                         maxlength="150"
+                        placeholder="Enter your project name"
                         value="<%= formData.project_name || '' %>"
                         required
                     >
@@ -52,6 +80,7 @@
                         id="description"
                         name="description"
                         rows="5"
+                        placeholder="Describe what this project is about..."
                     ><%= formData.description || '' %></textarea>
                 </div>
 
@@ -81,33 +110,45 @@
                     </select>
                 </div>
 
-                <div class="form-group">
-                    <label for="start_date">Start Date</label>
-                    <input
-                        type="date"
-                        id="start_date"
-                        name="start_date"
-                        value="<%= formData.start_date || '' %>"
-                    >
+                <div class="project-form-date-grid">
+                    <div class="form-group">
+                        <label for="start_date">Start Date</label>
+                        <input
+                            type="date"
+                            id="start_date"
+                            name="start_date"
+                            value="<%= formData.start_date || '' %>"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="target_date">Target Date</label>
+                        <input
+                            type="date"
+                            id="target_date"
+                            name="target_date"
+                            value="<%= formData.target_date || '' %>"
+                        >
+                    </div>
                 </div>
 
-                <div class="form-group">
-                    <label for="target_date">Target Date</label>
-                    <input
-                        type="date"
-                        id="target_date"
-                        name="target_date"
-                        value="<%= formData.target_date || '' %>"
+                <div class="project-form-actions">
+                    <a
+                        href="/workspaces/<%= workspace.workspace_id %>/projects"
+                        class="secondary-button"
                     >
+                        Cancel
+                    </a>
+
+                    <button type="submit" class="dashboard-button">
+                        Create Project
+                    </button>
                 </div>
 
-                <button type="submit">Create Project</button>
-
-                <a href="/workspaces/<%= workspace.workspace_id %>/projects">
-                    Cancel
-                </a>
             </form>
         </section>
+
     </main>
+
 </body>
 </html>
