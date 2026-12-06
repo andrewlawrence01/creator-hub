@@ -11,7 +11,7 @@ async function showDeleteAccount(req, res) {
 
         const [userResult, deletionOptions] = await Promise.all([
             pool.query(
-                `SELECT password_hash
+                `SELECT user_id
                  FROM users
                  WHERE user_id = $1`,
                 [userId]
@@ -46,7 +46,12 @@ async function deleteOwnAccount(req, res) {
     const errors = validationResult(req);
 
     if (!errors.isEmpty()) {
-        return renderDeletionPage(req, res, errors.array(), req.body);
+        return renderDeletionPage(
+            req,
+            res,
+            errors.array(),
+            req.body
+        );
     }
 
     const userId = req.session.user.user_id;
@@ -82,12 +87,20 @@ async function deleteOwnAccount(req, res) {
         const replacementsByWorkspace =
             parseWorkspaceReplacements(req.body);
 
+        // The model performs the permanent deletion transaction.
         await accountModel.deleteAccount({
             userId,
             replacementsByWorkspace
         });
 
-        await destroyCurrentSession(req);
+        // The account has been deleted. Clear the browser session
+        // even if the session store reports a cleanup error.
+        await destroyCurrentSession(req).catch(error => {
+            console.error(
+                'Session cleanup after account deletion:',
+                error.message
+            );
+        });
 
         res.clearCookie('creatorhub.sid');
 
@@ -98,7 +111,10 @@ async function deleteOwnAccount(req, res) {
         return renderDeletionPage(
             req,
             res,
-            [{ msg: error.message || 'Unable to delete your account.' }],
+            [{
+                msg: error.message ||
+                    'Unable to delete your account.'
+            }],
             req.body,
             400
         );

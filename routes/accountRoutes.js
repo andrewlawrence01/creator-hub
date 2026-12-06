@@ -16,8 +16,11 @@ router.post(
     '/delete',
     [
         body('password')
-            .notEmpty()
-            .withMessage('Enter your password to confirm account deletion.')
+    .isString()
+    .withMessage('Enter a valid password.')
+    .bail()
+    .notEmpty()
+    .withMessage('Enter your password to confirm account deletion.')
     ],
     accountController.deleteOwnAccount
 );

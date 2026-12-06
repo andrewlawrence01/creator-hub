@@ -12,7 +12,8 @@ async function getDeletionOptions(userId) {
             wm.workspace_role
          FROM workspace_members wm
          JOIN workspaces w ON wm.workspace_id = w.workspace_id
-         LEFT JOIN organizations o ON w.organization_id = o.organization_id
+         LEFT JOIN organizations o
+            ON w.organization_id = o.organization_id
          WHERE wm.user_id = $1
          ORDER BY w.workspace_type, w.workspace_name`,
         [userId]
@@ -58,7 +59,10 @@ async function getDeletionOptions(userId) {
 }
 
 // Permanently delete an account while preserving shared work.
-async function deleteAccount({ userId, replacementsByWorkspace = {} }) {
+async function deleteAccount({
+    userId,
+    replacementsByWorkspace = {}
+}) {
     const client = await pool.connect();
 
     try {
@@ -70,6 +74,7 @@ async function deleteAccount({ userId, replacementsByWorkspace = {} }) {
             [741852963]
         );
 
+        // Verify the account exists and lock its record.
         const accountResult = await client.query(
             `SELECT user_id, global_role
              FROM users
@@ -84,6 +89,7 @@ async function deleteAccount({ userId, replacementsByWorkspace = {} }) {
 
         const account = accountResult.rows[0];
 
+        // Prevent deletion of the last administrator.
         if (account.global_role === 'admin') {
             const adminCount = await client.query(
                 `SELECT COUNT(*) AS total
@@ -98,7 +104,7 @@ async function deleteAccount({ userId, replacementsByWorkspace = {} }) {
             }
         }
 
-        // Lock the departing user's memberships.
+        // Lock the departing user's memberships and workspaces.
         const memberships = await client.query(
             `SELECT
                 w.workspace_id,
@@ -109,7 +115,7 @@ async function deleteAccount({ userId, replacementsByWorkspace = {} }) {
              FROM workspace_members wm
              JOIN workspaces w ON wm.workspace_id = w.workspace_id
              WHERE wm.user_id = $1
-             FOR UPDATE OF wm`,
+             FOR UPDATE OF wm, w`,
             [userId]
         );
 
@@ -121,109 +127,180 @@ async function deleteAccount({ userId, replacementsByWorkspace = {} }) {
             workspace => workspace.workspace_type === 'organization'
         );
 
-        // Identify organizations owned by the departing user.
+        // Include organizations the user created, even if they are
+        // no longer a member of one of their workspaces.
+        const sharedOrganizationIds = [
+            ...new Set(
+                sharedWorkspaces
+                    .map(workspace => workspace.organization_id)
+                    .filter(id => id !== null)
+                    .map(Number)
+            )
+        ];
+
         const organizations = await client.query(
-            `SELECT organization_id, organization_name
+            `SELECT
+                organization_id,
+                organization_name,
+                created_by
              FROM organizations
              WHERE created_by = $1
+                OR organization_id = ANY($2::integer[])
              FOR UPDATE`,
-            [userId]
+            [userId, sharedOrganizationIds]
         );
 
-        const organizationsToDelete = new Set();
+        const affectedOrganizationIds = organizations.rows.map(
+            organization => Number(organization.organization_id)
+        );
 
-        // Validate and transfer organization ownership.
-        for (const organization of organizations.rows) {
-            const remainingMembers = await client.query(
-                `SELECT DISTINCT wm.user_id
+        // Lock every workspace and membership in the affected
+        // organizations before evaluating remaining membership.
+        if (affectedOrganizationIds.length > 0) {
+            await client.query(
+                `SELECT workspace_id
+                 FROM workspaces
+                 WHERE organization_id = ANY($1::integer[])
+                 FOR UPDATE`,
+                [affectedOrganizationIds]
+            );
+
+            await client.query(
+                `SELECT wm.membership_id
                  FROM workspace_members wm
-                 JOIN workspaces w ON wm.workspace_id = w.workspace_id
-                 WHERE w.organization_id = $1
-                   AND wm.user_id <> $2`,
-                [organization.organization_id, userId]
-            );
-
-            if (remainingMembers.rowCount === 0) {
-                organizationsToDelete.add(organization.organization_id);
-                continue;
-            }
-
-            const ownershipWorkspace = sharedWorkspaces.find(
-                workspace =>
-                    workspace.organization_id === organization.organization_id &&
-                    workspace.workspace_role === 'owner'
-            );
-
-            if (!ownershipWorkspace) {
-                throw new Error(
-                    `Ownership of "${organization.organization_name}" ` +
-                    'must be transferred before account deletion.'
-                );
-            }
-
-            const replacementId =
-                replacementsByWorkspace[ownershipWorkspace.workspace_id];
-
-            const validReplacement = remainingMembers.rows.some(
-                member => Number(member.user_id) === Number(replacementId)
-            );
-
-            if (!validReplacement) {
-                throw new Error(
-                    `Select an existing member as the new owner of ` +
-                    `"${organization.organization_name}".`
-                );
-            }
-
-            await client.query(
-                `UPDATE organizations
-                 SET created_by = $1
-                 WHERE organization_id = $2`,
-                [replacementId, organization.organization_id]
-            );
-
-            await client.query(
-                `UPDATE workspace_members
-                 SET workspace_role = 'owner'
-                 WHERE workspace_id = $1
-                   AND user_id = $2`,
-                [ownershipWorkspace.workspace_id, replacementId]
+                 JOIN workspaces w
+                    ON wm.workspace_id = w.workspace_id
+                 WHERE w.organization_id = ANY($1::integer[])
+                 FOR UPDATE OF wm`,
+                [affectedOrganizationIds]
             );
         }
 
-        // Validate all shared-workspace replacements before changing data.
-        for (const workspace of sharedWorkspaces) {
-            if (organizationsToDelete.has(workspace.organization_id)) {
+        // Lock all memberships in the user's personal workspaces too.
+        const personalWorkspaceIds = personalWorkspaces.map(
+            workspace => Number(workspace.workspace_id)
+        );
+
+        if (personalWorkspaceIds.length > 0) {
+            await client.query(
+                `SELECT membership_id
+                 FROM workspace_members
+                 WHERE workspace_id = ANY($1::integer[])
+                 FOR UPDATE`,
+                [personalWorkspaceIds]
+            );
+        }
+
+        const organizationsToDelete = new Set();
+        const organizationOwners = new Map();
+
+        // Determine which organizations have no remaining members.
+        for (const organization of organizations.rows) {
+            const organizationId = Number(organization.organization_id);
+
+            const remainingMembers = await client.query(
+                `SELECT DISTINCT wm.user_id
+                 FROM workspace_members wm
+                 JOIN workspaces w
+                    ON wm.workspace_id = w.workspace_id
+                 WHERE w.organization_id = $1
+                   AND wm.user_id <> $2`,
+                [organizationId, userId]
+            );
+
+            if (remainingMembers.rowCount === 0) {
+                organizationsToDelete.add(organizationId);
                 continue;
+            }
+
+            // If the departing user created an organization that
+            // still has members, transfer its creator ownership.
+            if (Number(organization.created_by) === Number(userId)) {
+                const ownerWorkspaces = sharedWorkspaces.filter(
+                    workspace =>
+                        Number(workspace.organization_id) === organizationId &&
+                        workspace.workspace_role === 'owner'
+                );
+
+                if (ownerWorkspaces.length === 0) {
+                    throw new Error(
+                        `Ownership of "${organization.organization_name}" ` +
+                        'must be transferred before account deletion.'
+                    );
+                }
+
+                const ownershipWorkspace = ownerWorkspaces[0];
+                const replacementId =
+                    replacementsByWorkspace[ownershipWorkspace.workspace_id];
+
+                const validReplacement = remainingMembers.rows.some(
+                    member =>
+                        Number(member.user_id) === Number(replacementId)
+                );
+
+                if (!validReplacement) {
+                    throw new Error(
+                        `Select an existing member as the new owner of ` +
+                        `"${organization.organization_name}".`
+                    );
+                }
+
+                organizationOwners.set(
+                    organizationId,
+                    Number(replacementId)
+                );
+            }
+        }
+
+        // Validate every surviving shared workspace. Never silently
+        // delete an individual organization workspace and its data.
+        const replacements = new Map();
+
+        for (const workspace of sharedWorkspaces) {
+            const organizationId = Number(workspace.organization_id);
+
+            if (organizationsToDelete.has(organizationId)) {
+                continue;
+            }
+
+            const remainingMembers = await client.query(
+                `SELECT user_id
+                 FROM workspace_members
+                 WHERE workspace_id = $1
+                   AND user_id <> $2`,
+                [workspace.workspace_id, userId]
+            );
+
+            if (remainingMembers.rowCount === 0) {
+                throw new Error(
+                    `Workspace "${workspace.workspace_name}" has no other ` +
+                    'members. Add or assign another member before deleting ' +
+                    'this account so its shared work can be preserved.'
+                );
             }
 
             const replacementId =
                 replacementsByWorkspace[workspace.workspace_id];
 
-            if (!replacementId) {
-                throw new Error(
-                    `Select a teammate for "${workspace.workspace_name}".`
-                );
-            }
-
-            const replacement = await client.query(
-                `SELECT 1
-                 FROM workspace_members
-                 WHERE workspace_id = $1
-                   AND user_id = $2
-                   AND user_id <> $3`,
-                [workspace.workspace_id, replacementId, userId]
+            const validReplacement = remainingMembers.rows.some(
+                member =>
+                    Number(member.user_id) === Number(replacementId)
             );
 
-            if (replacement.rowCount === 0) {
+            if (!validReplacement) {
                 throw new Error(
-                    `The selected teammate does not belong to ` +
+                    `Select an existing teammate for ` +
                     `"${workspace.workspace_name}".`
                 );
             }
+
+            replacements.set(
+                Number(workspace.workspace_id),
+                Number(replacementId)
+            );
         }
 
-        // Delete personal workspaces only if they have no other members.
+        // Validate personal workspaces before deleting them.
         for (const workspace of personalWorkspaces) {
             const otherMembers = await client.query(
                 `SELECT COUNT(*) AS total
@@ -239,7 +316,44 @@ async function deleteAccount({ userId, replacementsByWorkspace = {} }) {
                     'contains other members and must be resolved first.'
                 );
             }
+        }
 
+        // Transfer organization creator ownership.
+        for (const [organizationId, replacementId]
+            of organizationOwners) {
+            await client.query(
+                `UPDATE organizations
+                 SET created_by = $1
+                 WHERE organization_id = $2`,
+                [replacementId, organizationId]
+            );
+        }
+
+        // Transfer workspace owner roles in surviving shared workspaces.
+        for (const workspace of sharedWorkspaces) {
+            const organizationId = Number(workspace.organization_id);
+
+            if (organizationsToDelete.has(organizationId)) {
+                continue;
+            }
+
+            if (workspace.workspace_role !== 'owner') continue;
+
+            const replacementId = replacements.get(
+                Number(workspace.workspace_id)
+            );
+
+            await client.query(
+                `UPDATE workspace_members
+                 SET workspace_role = 'owner'
+                 WHERE workspace_id = $1
+                   AND user_id = $2`,
+                [workspace.workspace_id, replacementId]
+            );
+        }
+
+        // Delete the user's personal workspaces.
+        for (const workspace of personalWorkspaces) {
             await client.query(
                 `DELETE FROM workspaces
                  WHERE workspace_id = $1`,
@@ -247,14 +361,18 @@ async function deleteAccount({ userId, replacementsByWorkspace = {} }) {
             );
         }
 
-        // Transfer shared work attribution and task assignments.
+        // Transfer creator attribution and task assignments in all
+        // surviving shared workspaces.
         for (const workspace of sharedWorkspaces) {
-            if (organizationsToDelete.has(workspace.organization_id)) {
+            const organizationId = Number(workspace.organization_id);
+
+            if (organizationsToDelete.has(organizationId)) {
                 continue;
             }
 
-            const replacementId =
-                replacementsByWorkspace[workspace.workspace_id];
+            const replacementId = replacements.get(
+                Number(workspace.workspace_id)
+            );
 
             await client.query(
                 `UPDATE projects
@@ -303,16 +421,68 @@ async function deleteAccount({ userId, replacementsByWorkspace = {} }) {
 
         // Delete comments written by the departing user.
         await client.query(
-            `DELETE FROM comments WHERE user_id = $1`,
+            `DELETE FROM comments
+             WHERE user_id = $1`,
             [userId]
         );
 
-        // Delete empty organizations and their associated workspaces.
+        // Delete organizations with no remaining members.
+        // Their workspaces and associated content are removed by
+        // the database's ON DELETE CASCADE constraints.
         for (const organizationId of organizationsToDelete) {
             await client.query(
                 `DELETE FROM organizations
                  WHERE organization_id = $1`,
                 [organizationId]
+            );
+        }
+
+        // Remove any remaining workspace memberships.
+        await client.query(
+            `DELETE FROM workspace_members
+             WHERE user_id = $1`,
+            [userId]
+        );
+
+        // Verify that no remaining records reference the departing user.
+        const remainingReferences = await client.query(
+            `SELECT
+                (SELECT COUNT(*) FROM organizations
+                 WHERE created_by = $1) AS organizations,
+
+                (SELECT COUNT(*) FROM projects
+                 WHERE created_by = $1) AS projects,
+
+                (SELECT COUNT(*) FROM content_items
+                 WHERE created_by = $1) AS content_items,
+
+                (SELECT COUNT(*) FROM tasks
+                 WHERE created_by = $1) AS tasks_created,
+
+                (SELECT COUNT(*) FROM tasks
+                 WHERE assigned_to = $1) AS tasks_assigned,
+
+                (SELECT COUNT(*) FROM content_history
+                 WHERE changed_by = $1) AS content_history,
+
+                (SELECT COUNT(*) FROM comments
+                 WHERE user_id = $1) AS comments,
+
+                (SELECT COUNT(*) FROM workspace_members
+                 WHERE user_id = $1) AS memberships`,
+            [userId]
+        );
+
+        const references = remainingReferences.rows[0];
+
+        const hasReferences = Object.values(references).some(
+            value => Number(value) > 0
+        );
+
+        if (hasReferences) {
+            throw new Error(
+                'Account deletion stopped because database records ' +
+                'still reference this user. No changes were committed.'
             );
         }
 
@@ -323,11 +493,16 @@ async function deleteAccount({ userId, replacementsByWorkspace = {} }) {
             [String(userId)]
         );
 
-        // Permanently delete the user account.
-        await client.query(
-            `DELETE FROM users WHERE user_id = $1`,
+        // Permanently delete the account.
+        const deletionResult = await client.query(
+            `DELETE FROM users
+             WHERE user_id = $1`,
             [userId]
         );
+
+        if (deletionResult.rowCount !== 1) {
+            throw new Error('The account could not be deleted.');
+        }
 
         await client.query('COMMIT');
 

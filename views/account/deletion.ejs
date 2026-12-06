@@ -178,11 +178,12 @@
 
             <% if (sharedWorkspaces.length > 0) { %>
                 <p>
-                    These workspaces and their shared projects and content
-                    will be preserved. Choose an existing teammate to
-                    receive your project, content, task, and history
-                    attribution. Tasks assigned to you will also be
-                    reassigned to that teammate.
+                    Shared organization workspaces with remaining members will be 
+                    preserved. If an organization has no remaining members, that
+                    organization and its workspaces will be deleted. Select an
+                    existing teammate to receive the departing user's project,
+                    content, task, and history attribution. Assigned tasks will
+                    also be reassigned.
                 </p>
 
                 <% sharedWorkspaces.forEach(workspace => { %>
@@ -232,7 +233,8 @@
                         <% } else { %>
                             <p class="empty-message">
                                 No other members are available in this workspace.
-                                Account deletion cannot proceed until this is resolved.
+                                Add or assign another member before deleting this account
+                                so the shared work can be preserved.
                             </p>
                         <% } %>
                     </div>
