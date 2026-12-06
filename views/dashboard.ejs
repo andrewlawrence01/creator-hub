@@ -8,7 +8,6 @@
     <link rel="stylesheet" href="/css/styles.css">
 </head>
 
-
 <body>
 
     <header class="site-header">
@@ -35,6 +34,27 @@
                 projects, and collaborations from your dashboard.
             </p>
         </section>
+
+        <% if (user.global_role === 'admin') { %>
+            <section class="dashboard-section">
+                <h2>Administration</h2>
+
+                <div class="dashboard-grid">
+                    <a href="/admin/users" class="workspace-link">
+                        <article class="dashboard-card">
+                            <h3>User Management</h3>
+                            <p>
+                                View registered users and manage
+                                CreatorHub accounts.
+                            </p>
+                            <span class="workspace-card-hint">
+                                Manage Users →
+                            </span>
+                        </article>
+                    </a>
+                </div>
+            </section>
+        <% } %>
 
         <section class="dashboard-section">
             <div class="dashboard-section-header">
@@ -126,11 +146,31 @@
             </div>
         </section>
 
+        <section class="dashboard-section">
+            <h2>Account</h2>
+
+            <div class="dashboard-grid">
+                <a href="/account/delete" class="workspace-link">
+                    <article class="dashboard-card">
+                        <h3>Account Settings</h3>
+                        <p>
+                            Review your account and manage
+                            account deletion.
+                        </p>
+                        <span class="workspace-card-hint">
+                            Manage Account →
+                        </span>
+                    </article>
+                </a>
+            </div>
+        </section>
+
         <footer class="dashboard-footer">
             <p>CreatorHub &copy; <%= new Date().getFullYear() %></p>
         </footer>
 
     </main>
+
 </body>
 
 </html>

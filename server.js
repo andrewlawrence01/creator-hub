@@ -11,6 +11,10 @@ import workspaceRoutes from './routes/workspaceRoutes.js';
 import requireAuth from './middleware/requireAuth.js';
 import dashboardController from './controllers/dashboardController.js';
 
+import accountRoutes from './routes/accountRoutes.js';
+
+import adminRoutes from './routes/adminRoutes.js';
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -58,6 +62,12 @@ app.use('/auth', authRoutes);
 
 // Workspace routes
 app.use('/workspaces', workspaceRoutes);
+
+// Account routes
+app.use('/account', accountRoutes);
+
+// Admin routes
+app.use('/admin', adminRoutes);
 
 // Automatically redirect visitors
 app.get('/', (req, res) => {

@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Delete User | CreatorHub</title>
+
+    <link rel="stylesheet" href="/css/styles.css">
+
+    <style>
+        .admin-delete-container {
+            max-width: 850px;
+            margin: 40px auto;
+            padding: 30px;
+        }
+
+        .warning-panel {
+            padding: 18px;
+            margin: 20px 0;
+            border-left: 5px solid #dc3545;
+            background: #fff0f0;
+            color: #721c24;
+            border-radius: 6px;
+        }
+
+        .user-panel,
+        .workspace-panel {
+            padding: 20px;
+            margin: 20px 0;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+
+        .workspace-panel h3 {
+            margin-top: 0;
+        }
+
+        .replacement-field {
+            margin-top: 15px;
+        }
+
+        .replacement-field label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .replacement-field select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+
+        .error-list {
+            padding: 15px 20px;
+            margin: 20px 0;
+            background: #fff0f0;
+            color: #721c24;
+            border-radius: 6px;
+        }
+
+        .delete-button {
+            padding: 12px 22px;
+            border: none;
+            border-radius: 6px;
+            background: #dc3545;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .delete-button:hover {
+            background: #b02a37;
+        }
+
+        .cancel-link {
+            display: inline-block;
+            margin-left: 15px;
+            text-decoration: none;
+        }
+
+        .empty-message {
+            color: #666;
+            font-style: italic;
+        }
+
+        @media (max-width: 600px) {
+            .admin-delete-container {
+                margin: 15px;
+                padding: 20px;
+            }
+
+            .cancel-link {
+                display: block;
+                margin: 15px 0 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="site-header">
+        <nav>
+            <a href="/dashboard" class="logo">CreatorHub</a>
+        </nav>
+    </header>
+
+    <main class="admin-delete-container">
+
+        <h1>Delete User Account</h1>
+
+        <p>
+            Review the account and shared workspace information before
+            permanently deleting this user.
+        </p>
+
+        <% if (errors && errors.length > 0) { %>
+            <div class="error-list">
+                <strong>Please review the following:</strong>
+                <ul>
+                    <% errors.forEach(error => { %>
+                        <li><%= error.msg %></li>
+                    <% }) %>
+                </ul>
+            </div>
+        <% } %>
+
+        <section class="user-panel">
+            <h2>Account Details</h2>
+
+            <p>
+                <strong>Name:</strong>
+                <%= targetUser.first_name %>
+                <%= targetUser.last_name %>
+            </p>
+
+            <p>
+                <strong>Email:</strong>
+                <%= targetUser.email %>
+            </p>
+
+            <p>
+                <strong>Global Role:</strong>
+                <%= targetUser.global_role %>
+            </p>
+        </section>
+
+        <div class="warning-panel">
+            <strong>Permanent account deletion</strong>
+            <p>
+                This action permanently deletes the user's login credentials
+                and account. Their personal workspaces will also be deleted.
+            </p>
+            <p>
+                Shared organization workspaces, projects, and content will
+                be preserved when eligible teammates remain.
+            </p>
+        </div>
+
+        <section>
+            <h2>Personal Workspaces</h2>
+
+            <% if (personalWorkspaces.length > 0) { %>
+                <% personalWorkspaces.forEach(workspace => { %>
+                    <div class="workspace-panel">
+                        <h3><%= workspace.workspace_name %></h3>
+                        <p>Personal workspace — scheduled for deletion.</p>
+                    </div>
+                <% }) %>
+            <% } else { %>
+                <p class="empty-message">
+                    This user has no personal workspaces.
+                </p>
+            <% } %>
+        </section>
+
+        <section>
+            <h2>Shared Organization Workspaces</h2>
+
+            <% if (sharedWorkspaces.length > 0) { %>
+                <p>
+                    Select an existing member of each workspace to receive
+                    the user's project, content, task, and history
+                    attribution. Assigned tasks will also be reassigned.
+                </p>
+
+                <% sharedWorkspaces.forEach(workspace => { %>
+                    <div class="workspace-panel">
+                        <h3><%= workspace.workspace_name %></h3>
+
+                        <% if (workspace.organization_name) { %>
+                            <p>
+                                <strong>Organization:</strong>
+                                <%= workspace.organization_name %>
+                            </p>
+                        <% } %>
+
+                        <p>
+                            <strong>User's role:</strong>
+                            <%= workspace.workspace_role %>
+                        </p>
+
+                        <% if (workspace.eligibleMembers.length > 0) { %>
+                            <div class="replacement-field">
+                                <label for="replacement_<%= workspace.workspace_id %>">
+                                    Select a replacement teammate
+                                </label>
+
+                                <select
+                                    id="replacement_<%= workspace.workspace_id %>"
+                                    name="replacement_<%= workspace.workspace_id %>"
+                                    form="admin-delete-form"
+                                    required
+                                >
+                                    <option value="">
+                                        Choose a teammate
+                                    </option>
+
+                                    <% workspace.eligibleMembers.forEach(member => { %>
+                                        <option
+                                            value="<%= member.user_id %>"
+                                            <%= String(formData[`replacement_${workspace.workspace_id}`] || '') === String(member.user_id) ? 'selected' : '' %>
+                                        >
+                                            <%= member.first_name %>
+                                            <%= member.last_name %>
+                                            (<%= member.workspace_role %>)
+                                        </option>
+                                    <% }) %>
+                                </select>
+                            </div>
+                        <% } else { %>
+                            <p class="empty-message">
+                                No other members are available in this workspace.
+                                This account cannot be deleted until the workspace
+                                membership is resolved.
+                            </p>
+                        <% } %>
+                    </div>
+                <% }) %>
+            <% } else { %>
+                <p class="empty-message">
+                    This user is not a member of any shared organization workspaces.
+                </p>
+            <% } %>
+        </section>
+
+        <section>
+            <h2>Confirm Deletion</h2>
+
+            <p>
+                As an administrator, you can delete this account without
+                requiring the user's password.
+            </p>
+
+            <form
+                id="admin-delete-form"
+                action="/admin/users/<%= targetUser.user_id %>/delete"
+                method="POST"
+                onsubmit="return confirm('Are you sure you want to permanently delete this user account? This action cannot be undone.');"
+            >
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button type="submit" class="delete-button">
+                    Permanently Delete User
+                </button>
+
+                <a href="/admin/users" class="cancel-link">
+                    Cancel
+                </a>
+            </form>
+        </section>
+
+    </main>
+
+</body>
+</html>
