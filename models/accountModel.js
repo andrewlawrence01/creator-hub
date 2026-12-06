@@ -154,8 +154,7 @@ async function deleteAccount({
             organization => Number(organization.organization_id)
         );
 
-        // Lock every workspace and membership in the affected
-        // organizations before evaluating remaining membership.
+        // Lock every workspace and membership in affected organizations.
         if (affectedOrganizationIds.length > 0) {
             await client.query(
                 `SELECT workspace_id
@@ -213,8 +212,8 @@ async function deleteAccount({
                 continue;
             }
 
-            // If the departing user created an organization that
-            // still has members, transfer its creator ownership.
+            // Transfer creator ownership if the departing user
+            // originally created this organization.
             if (Number(organization.created_by) === Number(userId)) {
                 const ownerWorkspaces = sharedWorkspaces.filter(
                     workspace =>
@@ -229,31 +228,50 @@ async function deleteAccount({
                     );
                 }
 
+                // Use the first owner workspace's selection as the
+                // organization-level ownership replacement.
                 const ownershipWorkspace = ownerWorkspaces[0];
-                const replacementId =
-                    replacementsByWorkspace[ownershipWorkspace.workspace_id];
+
+                const replacementId = Number(
+                    replacementsByWorkspace[ownershipWorkspace.workspace_id]
+                );
 
                 const validReplacement = remainingMembers.rows.some(
                     member =>
-                        Number(member.user_id) === Number(replacementId)
+                        Number(member.user_id) === replacementId
                 );
 
-                if (!validReplacement) {
+                if (!Number.isSafeInteger(replacementId) ||
+                    !validReplacement) {
                     throw new Error(
                         `Select an existing member as the new owner of ` +
                         `"${organization.organization_name}".`
                     );
                 }
 
+                // Every workspace owned by the departing creator must
+                // transfer ownership to this same selected teammate.
+                for (const workspace of ownerWorkspaces) {
+                    const workspaceReplacement = Number(
+                        replacementsByWorkspace[workspace.workspace_id]
+                    );
+
+                    if (workspaceReplacement !== replacementId) {
+                        throw new Error(
+                            `Select the same new owner for every workspace ` +
+                            `owned by you in "${organization.organization_name}".`
+                        );
+                    }
+                }
+
                 organizationOwners.set(
                     organizationId,
-                    Number(replacementId)
+                    replacementId
                 );
             }
         }
 
-        // Validate every surviving shared workspace. Never silently
-        // delete an individual organization workspace and its data.
+        // Validate every surviving shared workspace.
         const replacements = new Map();
 
         for (const workspace of sharedWorkspaces) {
@@ -279,15 +297,17 @@ async function deleteAccount({
                 );
             }
 
-            const replacementId =
-                replacementsByWorkspace[workspace.workspace_id];
+            const replacementId = Number(
+                replacementsByWorkspace[workspace.workspace_id]
+            );
 
             const validReplacement = remainingMembers.rows.some(
                 member =>
-                    Number(member.user_id) === Number(replacementId)
+                    Number(member.user_id) === replacementId
             );
 
-            if (!validReplacement) {
+            if (!Number.isSafeInteger(replacementId) ||
+                !validReplacement) {
                 throw new Error(
                     `Select an existing teammate for ` +
                     `"${workspace.workspace_name}".`
@@ -296,7 +316,7 @@ async function deleteAccount({
 
             replacements.set(
                 Number(workspace.workspace_id),
-                Number(replacementId)
+                replacementId
             );
         }
 
@@ -329,7 +349,7 @@ async function deleteAccount({
             );
         }
 
-        // Transfer workspace owner roles in surviving shared workspaces.
+        // Transfer workspace owner roles.
         for (const workspace of sharedWorkspaces) {
             const organizationId = Number(workspace.organization_id);
 
@@ -339,9 +359,12 @@ async function deleteAccount({
 
             if (workspace.workspace_role !== 'owner') continue;
 
-            const replacementId = replacements.get(
-                Number(workspace.workspace_id)
-            );
+            // If the departing user created the organization, use
+            // its single designated replacement in all owned workspaces.
+            // Otherwise, use the workspace's individual selection.
+            const replacementId = organizationOwners.has(organizationId)
+                ? organizationOwners.get(organizationId)
+                : replacements.get(Number(workspace.workspace_id));
 
             await client.query(
                 `UPDATE workspace_members
