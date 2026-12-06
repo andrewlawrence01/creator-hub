@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tasks | <%= workspace.workspace_name %> | CreatorHub</title>
+    <link rel="stylesheet" href="/css/styles.css">
+
+    <style>
+        .page-container {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .task-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+        }
+
+        .task-card {
+            padding: 22px;
+            border: 1px solid var(--border-color, #e2e8f0);
+            border-radius: 12px;
+            background: var(--card-background, #fff);
+        }
+
+        .task-card h3 {
+            margin-top: 0;
+        }
+
+        .task-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 15px 0;
+        }
+
+        .task-tag {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            background: var(--tag-background, #e2e8f0);
+            font-size: 0.85rem;
+        }
+
+        .task-link {
+            color: var(--primary-color, #006eb6);
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .task-link:hover {
+            text-decoration: underline;
+        }
+
+        .primary-button {
+            display: inline-block;
+            padding: 10px 16px;
+            border-radius: 8px;
+            background: var(--primary-color, #006eb6);
+            color: white;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .empty-state {
+            padding: 40px 20px;
+            text-align: center;
+            border: 1px dashed var(--border-color, #cbd5e1);
+            border-radius: 12px;
+        }
+
+        .muted {
+            color: var(--muted-text, #64748b);
+        }
+    </style>
+</head>
+
+<body>
+    <header class="site-header">
+        <nav>
+            <a href="/dashboard" class="logo">CreatorHub</a>
+            <div>
+                <span>Welcome, <%= user.first_name %></span>
+                <form action="/auth/logout" method="POST" style="display:inline;">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button type="submit">Sign Out</button>
+                </form>
+            </div>
+        </nav>
+    </header>
+
+    <main class="page-container">
+        <a href="/workspaces/<%= workspace.workspace_id %>"
+           class="task-link">
+            &larr; Back to Workspace
+        </a>
+
+        <div class="page-header">
+            <div>
+                <h1>Tasks</h1>
+                <p class="muted">
+                    <%= workspace.workspace_name %> task management
+                </p>
+            </div>
+
+            <% if (canManage) { %>
+                <a class="primary-button"
+                   href="/workspaces/<%= workspace.workspace_id %>/tasks/create">
+                    + Create Task
+                </a>
+            <% } %>
+        </div>
+
+        <% if (tasks.length === 0) { %>
+            <section class="empty-state">
+                <h2>No tasks yet</h2>
+                <p class="muted">
+                    Tasks help your team organize responsibilities,
+                    deadlines, and progress.
+                </p>
+
+                <% if (canManage) { %>
+                    <a class="primary-button"
+                       href="/workspaces/<%= workspace.workspace_id %>/tasks/create">
+                        Create Your First Task
+                    </a>
+                <% } %>
+            </section>
+        <% } else { %>
+
+            <div class="task-grid">
+                <% tasks.forEach(task => { %>
+                    <article class="task-card">
+                        <h3>
+                            <a class="task-link"
+                               href="/workspaces/<%= workspace.workspace_id %>/tasks/<%= task.task_id %>">
+                                <%= task.task_title %>
+                            </a>
+                        </h3>
+
+                        <p class="muted">
+                            <%= task.description || 'No description provided.' %>
+                        </p>
+
+                        <div class="task-meta">
+                            <span class="task-tag">
+                                <%= task.task_status.replaceAll('_', ' ') %>
+                            </span>
+
+                            <span class="task-tag">
+                                <%= task.priority %> priority
+                            </span>
+                        </div>
+
+                        <% if (task.project_name) { %>
+                            <p>
+                                <strong>Project:</strong>
+                                <%= task.project_name %>
+                            </p>
+                        <% } %>
+
+                        <% if (task.content_title) { %>
+                            <p>
+                                <strong>Content:</strong>
+                                <%= task.content_title %>
+                            </p>
+                        <% } %>
+
+                        <p>
+                            <strong>Assigned to:</strong>
+                            <%= task.assignee_first_name
+                                ? `${task.assignee_first_name} ${task.assignee_last_name}`
+                                : 'Unassigned' %>
+                        </p>
+
+                        <p>
+                            <strong>Due:</strong>
+                            <%= task.due_date
+                                ? new Date(task.due_date).toLocaleDateString()
+                                : 'No due date' %>
+                        </p>
+
+                        <a class="task-link"
+                           href="/workspaces/<%= workspace.workspace_id %>/tasks/<%= task.task_id %>">
+                            View Task &rarr;
+                        </a>
+                    </article>
+                <% }) %>
+            </div>
+
+        <% } %>
+    </main>
+</body>
+</html>

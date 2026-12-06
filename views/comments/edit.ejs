@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Comment | CreatorHub</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+
+<body>
+
+    <!-- Shared CreatorHub Dashboard Header -->
+    <header class="site-header">
+        <nav>
+            <a href="/dashboard" class="logo">CreatorHub</a>
+
+            <div>
+                <span>Welcome, <%= user.first_name %></span>
+
+                <form action="/auth/logout" method="POST">
+                    <button type="submit">Sign Out</button>
+                </form>
+            </div>
+        </nav>
+    </header>
+
+    <main class="edit-comment-container">
+
+        <div class="edit-comment-heading">
+            <p class="page-eyebrow">WORKSPACE DISCUSSION</p>
+            <h1>Edit Comment</h1>
+
+            <p>
+                Workspace:
+                <strong><%= workspace.workspace_name %></strong>
+            </p>
+        </div>
+
+        <% if (typeof errors !== 'undefined' && errors.length) { %>
+
+            <div class="comment-errors">
+                <% errors.forEach(error => { %>
+                    <p><%= error %></p>
+                <% }) %>
+            </div>
+
+        <% } %>
+
+        <form
+            class="comment-form edit-comment-form"
+            method="POST"
+            action="/workspaces/<%= workspace.workspace_id %>/comments/<%= comment.comment_id %>/edit"
+        >
+
+            <input
+                type="hidden"
+                name="_csrf"
+                value="<%= csrfToken %>"
+            >
+
+            <h2>Update Your Comment</h2>
+
+            <p>Make your changes below and save when you're finished.</p>
+
+            <label for="comment_text">Comment</label>
+
+            <textarea
+                id="comment_text"
+                name="comment_text"
+                maxlength="5000"
+                required
+            ><%= comment.comment_text %></textarea>
+
+            <div class="edit-comment-actions">
+
+                <button type="submit" class="comment-button">
+                    Save Changes
+                </button>
+
+                <a href="<%= targetUrl %>" class="secondary-button">
+                    Cancel
+                </a>
+
+            </div>
+
+        </form>
+
+    </main>
+
+</body>
+</html>

@@ -71,6 +71,18 @@
             color: var(--muted-text, #64748b);
         }
 
+        .feature-link {
+            display: inline-block;
+            margin-top: 12px;
+            color: var(--primary-color, #2563eb);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .feature-link:hover {
+            text-decoration: underline;
+        }
+
         .coming-soon {
             display: inline-block;
             margin-top: 12px;
@@ -160,9 +172,12 @@
                 <article class="workspace-feature">
                     <h3>Projects</h3>
                     <p>
-                        Organize your creative projects and keep track of important milestones.
+                        Organize your creative projects and keep track
+                        of important milestones.
                     </p>
-                    <a href="/workspaces/<%= workspace.workspace_id %>/projects" class="back-link">
+                    <a
+                        href="/workspaces/<%= workspace.workspace_id %>/projects"
+                        class="feature-link">
                         View Projects &rarr;
                     </a>
                 </article>
@@ -170,19 +185,27 @@
                 <article class="workspace-feature">
                     <h3>Content</h3>
                     <p>
-                        Manage content ideas, scripts, platforms,
+                        Manage content ideas, drafts, reviews,
                         and publishing plans.
                     </p>
-                    <span class="coming-soon">Coming Soon</span>
+                    <a
+                        href="/workspaces/<%= workspace.workspace_id %>/content"
+                        class="feature-link">
+                        Manage Content &rarr;
+                    </a>
                 </article>
 
                 <article class="workspace-feature">
                     <h3>Tasks</h3>
                     <p>
-                        Organize responsibilities and monitor
-                        your project's progress.
+                        Assign responsibilities, set priorities,
+                        manage deadlines, and track progress.
                     </p>
-                    <span class="coming-soon">Coming Soon</span>
+                    <a
+                        href="/workspaces/<%= workspace.workspace_id %>/tasks"
+                        class="feature-link">
+                        Manage Tasks &rarr;
+                    </a>
                 </article>
 
                 <article class="workspace-feature">

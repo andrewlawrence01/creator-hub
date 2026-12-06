@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Edit Content | CreatorHub</title>
+
+    <link rel="stylesheet" href="/css/styles.css">
+
+    <style>
+        .form-container {
+            max-width: 850px;
+            margin: 40px auto;
+            padding: 30px;
+        }
+
+        .form-container h1 {
+            margin-bottom: 10px;
+        }
+
+        .form-intro {
+            color: #64748b;
+            margin-bottom: 30px;
+        }
+
+        .content-form {
+            display: grid;
+            gap: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-group label {
+            font-weight: 600;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font: inherit;
+        }
+
+        .form-group textarea {
+            min-height: 130px;
+            resize: vertical;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: 2px solid #006eb6;
+            outline-offset: 2px;
+        }
+
+        .form-help {
+            color: #64748b;
+            font-size: 0.875rem;
+        }
+
+        .form-errors {
+            padding: 16px 20px;
+            border: 1px solid #dc2626;
+            border-radius: 8px;
+            background: #fef2f2;
+            color: #991b1b;
+            margin-bottom: 20px;
+        }
+
+        .form-errors h2 {
+            margin-top: 0;
+            font-size: 1rem;
+        }
+
+        .form-errors ul {
+            margin-bottom: 0;
+        }
+
+        .form-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        .submit-button,
+        .cancel-button {
+            display: inline-block;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 7px;
+            font: inherit;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .submit-button {
+            background: #006eb6;
+            color: #ffffff;
+        }
+
+        .submit-button:hover {
+            background: #004f7f;
+        }
+
+        .cancel-button {
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+
+        .cancel-button:hover {
+            background: #cbd5e1;
+        }
+
+        @media (max-width: 600px) {
+            .form-container {
+                margin: 20px auto;
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="site-header">
+        <nav>
+            <a href="/dashboard" class="logo">CreatorHub</a>
+
+            <div class="nav-links">
+                <a href="/dashboard">Dashboard</a>
+                <a href="/auth/logout">Logout</a>
+            </div>
+        </nav>
+    </header>
+
+    <main class="form-container">
+
+        <h1>Edit Content</h1>
+
+        <p class="form-intro">
+            Workspace:
+            <strong><%= workspace.workspace_name %></strong>
+        </p>
+
+        <% if (errors && errors.length > 0) { %>
+
+            <div class="form-errors" role="alert">
+
+                <h2>Please correct the following errors:</h2>
+
+                <ul>
+                    <% errors.forEach(error => { %>
+                        <li><%= error %></li>
+                    <% }); %>
+                </ul>
+
+            </div>
+
+        <% } %>
+
+        <form
+            action="/workspaces/<%= workspace.workspace_id %>/content/<%= content.content_id %>/edit"
+            method="POST"
+            class="content-form"
+        >
+
+            <input
+                type="hidden"
+                name="_csrf"
+                value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>"
+            >
+
+            <div class="form-group">
+
+                <label for="title">Content Title *</label>
+
+                <input
+                    type="text"
+                    id="title"
+                    name="title"
+                    maxlength="200"
+                    value="<%= content.title || '' %>"
+                    required
+                >
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="description">Description</label>
+
+                <textarea
+                    id="description"
+                    name="description"
+                    maxlength="5000"
+                    placeholder="Describe this content item..."
+                ><%= content.description || '' %></textarea>
+
+                <span class="form-help">
+                    Maximum 5,000 characters.
+                </span>
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="content_type">Content Type *</label>
+
+                <select
+                    id="content_type"
+                    name="content_type"
+                    required
+                >
+
+                    <option value="">Select a content type</option>
+
+                    <option value="video"
+                        <%= content.content_type === 'video' ? 'selected' : '' %>>
+                        Video
+                    </option>
+
+                    <option value="short_video"
+                        <%= content.content_type === 'short_video' ? 'selected' : '' %>>
+                        Short Video
+                    </option>
+
+                    <option value="social_post"
+                        <%= content.content_type === 'social_post' ? 'selected' : '' %>>
+                        Social Media Post
+                    </option>
+
+                    <option value="podcast"
+                        <%= content.content_type === 'podcast' ? 'selected' : '' %>>
+                        Podcast
+                    </option>
+
+                    <option value="article"
+                        <%= content.content_type === 'article' ? 'selected' : '' %>>
+                        Article
+                    </option>
+
+                    <option value="blog"
+                        <%= content.content_type === 'blog' ? 'selected' : '' %>>
+                        Blog Post
+                    </option>
+
+                    <option value="other"
+                        <%= content.content_type === 'other' ? 'selected' : '' %>>
+                        Other
+                    </option>
+
+                </select>
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="content_status">Workflow Status *</label>
+
+                <select
+                    id="content_status"
+                    name="content_status"
+                    required
+                >
+
+                    <option value="idea"
+                        <%= content.content_status === 'idea' ? 'selected' : '' %>>
+                        Idea
+                    </option>
+
+                    <option value="draft"
+                        <%= content.content_status === 'draft' ? 'selected' : '' %>>
+                        Draft
+                    </option>
+
+                    <option value="in_progress"
+                        <%= content.content_status === 'in_progress' ? 'selected' : '' %>>
+                        In Progress
+                    </option>
+
+                    <option value="review"
+                        <%= content.content_status === 'review' ? 'selected' : '' %>>
+                        In Review
+                    </option>
+
+                    <option value="approved"
+                        <%= content.content_status === 'approved' ? 'selected' : '' %>>
+                        Approved
+                    </option>
+
+                    <option value="scheduled"
+                        <%= content.content_status === 'scheduled' ? 'selected' : '' %>>
+                        Scheduled
+                    </option>
+
+                    <option value="published"
+                        <%= content.content_status === 'published' ? 'selected' : '' %>>
+                        Published
+                    </option>
+
+                    <option value="archived"
+                        <%= content.content_status === 'archived' ? 'selected' : '' %>>
+                        Archived
+                    </option>
+
+                </select>
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="project_id">Associated Project</label>
+
+                <select id="project_id" name="project_id">
+
+                    <option value="">No project assigned</option>
+
+                    <% projects.forEach(project => { %>
+
+                        <option
+                            value="<%= project.project_id %>"
+                            <%= String(content.project_id || '') === String(project.project_id) ? 'selected' : '' %>
+                        >
+                            <%= project.project_name %>
+                        </option>
+
+                    <% }); %>
+
+                </select>
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="due_date">Due Date</label>
+
+                <input
+                    type="date"
+                    id="due_date"
+                    name="due_date"
+                    value="<%= content.due_date ? new Date(content.due_date).toISOString().slice(0, 10) : '' %>"
+                >
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="scheduled_at">Scheduled Publication Date</label>
+
+                <input
+                    type="datetime-local"
+                    id="scheduled_at"
+                    name="scheduled_at"
+                    value="<%= content.scheduled_at ? new Date(content.scheduled_at).toISOString().slice(0, 16) : '' %>"
+                >
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="published_at">Published Date</label>
+
+                <input
+                    type="datetime-local"
+                    id="published_at"
+                    name="published_at"
+                    value="<%= content.published_at ? new Date(content.published_at).toISOString().slice(0, 16) : '' %>"
+                >
+
+            </div>
+
+            <div class="form-actions">
+
+                <button type="submit" class="submit-button">
+                    Save Changes
+                </button>
+
+                <a
+                    href="/workspaces/<%= workspace.workspace_id %>/content/<%= content.content_id %>"
+                    class="cancel-button"
+                >
+                    Cancel
+                </a>
+
+            </div>
+
+        </form>
+
+    </main>
+
+</body>
+</html>

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Task | CreatorHub</title>
+    <link rel="stylesheet" href="/css/styles.css">
+
+    <style>
+        .form-container {
+            max-width: 750px;
+            margin: 40px auto;
+            padding: 30px;
+            background: var(--card-background, #fff);
+            border: 1px solid var(--border-color, #e2e8f0);
+            border-radius: 12px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 7px;
+            font-weight: 600;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 11px;
+            border: 1px solid var(--border-color, #cbd5e1);
+            border-radius: 7px;
+            font: inherit;
+        }
+
+        .form-group textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .primary-button,
+        .secondary-button {
+            display: inline-block;
+            padding: 11px 17px;
+            border: 0;
+            border-radius: 7px;
+            text-decoration: none;
+            cursor: pointer;
+            font: inherit;
+            font-weight: 600;
+        }
+
+        .primary-button {
+            background: var(--primary-color, #006eb6);
+            color: white;
+        }
+
+        .secondary-button {
+            background: var(--tag-background, #e2e8f0);
+            color: var(--text-color, #1e293b);
+        }
+
+        .form-note {
+            color: var(--muted-text, #64748b);
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+
+<body>
+    <header class="site-header">
+        <nav>
+            <a href="/dashboard" class="logo">CreatorHub</a>
+            <span>Welcome, <%= user.first_name %></span>
+        </nav>
+    </header>
+
+    <main class="form-container">
+        <h1>Create a Task</h1>
+
+        <p>
+            Workspace: <strong><%= workspace.workspace_name %></strong>
+        </p>
+
+        <p class="form-note">
+            A task must be connected to a project, a content item, or both.
+        </p>
+
+        <form action="/workspaces/<%= workspace.workspace_id %>/tasks/create"
+              method="POST">
+
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+            <div class="form-group">
+                <label for="task_title">Task Title *</label>
+                <input
+                    type="text"
+                    id="task_title"
+                    name="task_title"
+                    maxlength="200"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="description">Description</label>
+                <textarea
+                    id="description"
+                    name="description"
+                    maxlength="5000"
+                ></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="project_id">Related Project</label>
+                <select id="project_id" name="project_id">
+                    <option value="">No project selected</option>
+                    <% projects.forEach(project => { %>
+                        <option value="<%= project.project_id %>">
+                            <%= project.project_name %>
+                        </option>
+                    <% }) %>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="content_id">Related Content</label>
+                <select id="content_id" name="content_id">
+                    <option value="">No content selected</option>
+                    <% contentItems.forEach(item => { %>
+                        <option value="<%= item.content_id %>">
+                            <%= item.title %>
+                        </option>
+                    <% }) %>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="assigned_to">Assign To</label>
+                <select id="assigned_to" name="assigned_to">
+                    <option value="">Unassigned</option>
+                    <% members.forEach(member => { %>
+                        <option value="<%= member.user_id %>">
+                            <%= member.first_name %> <%= member.last_name %>
+                            (<%= member.workspace_role %>)
+                        </option>
+                    <% }) %>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="task_status">Status</label>
+                <select id="task_status" name="task_status" required>
+                    <option value="todo">To Do</option>
+                    <option value="in_progress">In Progress</option>
+                    <option value="review">Review</option>
+                    <option value="completed">Completed</option>
+                    <option value="blocked">Blocked</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="priority">Priority</label>
+                <select id="priority" name="priority" required>
+                    <option value="low">Low</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="high">High</option>
+                    <option value="urgent">Urgent</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="due_date">Due Date</label>
+                <input type="date" id="due_date" name="due_date">
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="primary-button">
+                    Create Task
+                </button>
+
+                <a class="secondary-button"
+                   href="/workspaces/<%= workspace.workspace_id %>/tasks">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </main>
+</body>
+</html>

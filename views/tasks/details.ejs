@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= task.task_title %> | CreatorHub</title>
+    <link rel="stylesheet" href="/css/styles.css">
+
+    <style>
+        .details-container {
+            max-width: 850px;
+            margin: 40px auto;
+            padding: 30px;
+            background: var(--card-background, #fff);
+            border: 1px solid var(--border-color, #e2e8f0);
+            border-radius: 12px;
+        }
+
+        .task-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .task-tag {
+            padding: 6px 12px;
+            border-radius: 20px;
+            background: var(--tag-background, #e2e8f0);
+        }
+
+        .details-section {
+            margin: 25px 0;
+        }
+
+        .details-section p {
+            line-height: 1.6;
+        }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .primary-button,
+        .secondary-button,
+        .delete-button {
+            padding: 10px 16px;
+            border: 0;
+            border-radius: 7px;
+            text-decoration: none;
+            cursor: pointer;
+            font: inherit;
+            font-weight: 600;
+        }
+
+        .primary-button {
+            background: var(--primary-color, #006eb6);
+            color: white;
+        }
+
+        .secondary-button {
+            background: var(--tag-background, #e2e8f0);
+            color: var(--text-color, #1e293b);
+        }
+
+        .delete-button {
+            background: #b91c1c;
+            color: white;
+        }
+
+        .back-link {
+            color: var(--primary-color, #006eb6);
+            text-decoration: none;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+    <header class="site-header">
+        <nav>
+            <a href="/dashboard" class="logo">CreatorHub</a>
+            <span>Welcome, <%= user.first_name %></span>
+        </nav>
+    </header>
+
+    <main class="details-container">
+        <a class="back-link"
+           href="/workspaces/<%= workspace.workspace_id %>/tasks">
+            &larr; Back to Tasks
+        </a>
+
+        <h1><%= task.task_title %></h1>
+
+        <div class="task-meta">
+            <span class="task-tag">
+                Status: <%= task.task_status.replaceAll('_', ' ') %>
+            </span>
+
+            <span class="task-tag">
+                Priority: <%= task.priority %>
+            </span>
+        </div>
+
+        <section class="details-section">
+            <h2>Description</h2>
+            <p>
+                <%= task.description || 'No description provided.' %>
+            </p>
+        </section>
+
+        <section class="details-section">
+            <h2>Task Information</h2>
+
+            <p>
+                <strong>Workspace:</strong>
+                <%= workspace.workspace_name %>
+            </p>
+
+            <p>
+                <strong>Project:</strong>
+                <%= task.project_name || 'Not linked to a project' %>
+            </p>
+
+            <p>
+                <strong>Content:</strong>
+                <%= task.content_title || 'Not linked to content' %>
+            </p>
+
+            <p>
+                <strong>Assigned To:</strong>
+                <%= task.assignee_first_name
+                    ? `${task.assignee_first_name} ${task.assignee_last_name}`
+                    : 'Unassigned' %>
+            </p>
+
+            <p>
+                <strong>Created By:</strong>
+                <%= task.creator_first_name %>
+                <%= task.creator_last_name %>
+            </p>
+
+            <p>
+                <strong>Due Date:</strong>
+                <%= task.due_date
+                    ? new Date(task.due_date).toLocaleDateString()
+                    : 'No due date' %>
+            </p>
+
+            <p>
+                <strong>Created:</strong>
+                <%= new Date(task.created_at).toLocaleString() %>
+            </p>
+
+            <p>
+                <strong>Last Updated:</strong>
+                <%= new Date(task.updated_at).toLocaleString() %>
+            </p>
+        </section>
+
+        <% if (canManage) { %>
+            <div class="actions">
+                <a class="primary-button"
+                   href="/workspaces/<%= workspace.workspace_id %>/tasks/<%= task.task_id %>/edit">
+                    Edit Task
+                </a>
+
+                <form
+                    action="/workspaces/<%= workspace.workspace_id %>/tasks/<%= task.task_id %>/delete"
+                    method="POST"
+                    onsubmit="return confirm('Are you sure you want to delete this task?');">
+
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                    <button type="submit" class="delete-button">
+                        Delete Task
+                    </button>
+                </form>
+            </div>
+        <% } %>
+    </main>
+    <section class="task-comments-link">
+        <h2>Discussion</h2>
+        <p>View or participate in the conversation about this task.</p>
+        <a href="/workspaces/<%= workspace.workspace_id %>/comments/task/<%= task.task_id %>">
+            View Task Comments
+        </a>
+    </section>
+</body>
+</html>

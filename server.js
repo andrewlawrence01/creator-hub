@@ -7,32 +7,33 @@ import pool from './database/db.js';
 
 import authRoutes from './routes/authRoutes.js';
 import workspaceRoutes from './routes/workspaceRoutes.js';
+import contentRoutes from './routes/contentRoutes.js';
+import taskRoutes from './routes/taskRoutes.js';
+import commentRoutes from './routes/commentRoutes.js';
+import accountRoutes from './routes/accountRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
 
 import requireAuth from './middleware/requireAuth.js';
 import dashboardController from './controllers/dashboardController.js';
 
-import accountRoutes from './routes/accountRoutes.js';
-
-import adminRoutes from './routes/adminRoutes.js';
-
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Trust Render's reverse proxy in production
+// Trust Render's reverse proxy in production.
 if (process.env.NODE_ENV === 'production') {
     app.set('trust proxy', 1);
 }
 
-// Middleware
+// Middleware.
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static('public'));
 
-// EJS configuration
+// EJS configuration.
 app.set('view engine', 'ejs');
 app.set('views', './views');
 
-// PostgreSQL session store
+// PostgreSQL session store.
 const PgSession = connectPgSimple(session);
 
 if (!process.env.SESSION_SECRET) {
@@ -57,19 +58,22 @@ app.use(session({
     }
 }));
 
-// Authentication routes
+// Authentication routes.
 app.use('/auth', authRoutes);
 
-// Workspace routes
+// Workspace feature routes.
+app.use('/workspaces', commentRoutes);
+app.use('/workspaces', contentRoutes);
+app.use('/workspaces', taskRoutes);
 app.use('/workspaces', workspaceRoutes);
 
-// Account routes
+// Account routes.
 app.use('/account', accountRoutes);
 
-// Admin routes
+// Admin routes.
 app.use('/admin', adminRoutes);
 
-// Automatically redirect visitors
+// Automatically redirect visitors.
 app.get('/', (req, res) => {
     if (req.session.user) {
         return res.redirect('/dashboard');
@@ -78,14 +82,14 @@ app.get('/', (req, res) => {
     return res.redirect('/auth/login');
 });
 
-// Protected dashboard
+// Protected dashboard.
 app.get(
     '/dashboard',
     requireAuth,
     dashboardController.showDashboard
 );
 
-// PostgreSQL connection health check
+// PostgreSQL connection health check.
 app.get('/health/db', async (req, res) => {
     try {
         const result = await pool.query(
@@ -97,7 +101,6 @@ app.get('/health/db', async (req, res) => {
             message: 'CreatorHub is connected to PostgreSQL!',
             databaseTime: result.rows[0].current_time
         });
-
     } catch (error) {
         console.error('POSTGRESQL CONNECTION DIAGNOSTICS:', {
             message: error.message,
@@ -113,7 +116,7 @@ app.get('/health/db', async (req, res) => {
     }
 });
 
-// Handle pages that do not exist
+// Handle pages that do not exist.
 app.use((req, res) => {
     res.status(404).render('error', {
         user: req.session?.user || null,
@@ -122,7 +125,7 @@ app.use((req, res) => {
     });
 });
 
-// Handle unexpected application errors
+// Handle unexpected application errors.
 app.use((error, req, res, next) => {
     console.error('Application error:', error);
 
@@ -137,7 +140,7 @@ app.use((error, req, res, next) => {
     });
 });
 
-// Start server
+// Start server.
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`CreatorHub is running on port ${PORT}`);
 });
