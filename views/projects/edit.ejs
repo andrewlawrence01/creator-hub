@@ -62,6 +62,7 @@
                 method="POST"
                 class="edit-project-form"
             >
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
                 <div class="form-group">
                     <label for="project_name">Project Name</label>
