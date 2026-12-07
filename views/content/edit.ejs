@@ -140,7 +140,10 @@
 
             <div class="nav-links">
                 <a href="/dashboard">Dashboard</a>
-                <a href="/auth/logout">Logout</a>
+                <form action="/auth/logout" method="POST" class="logout-form">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button type="submit">Logout</button>
+                </form>
             </div>
         </nav>
     </header>

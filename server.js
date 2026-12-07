@@ -14,6 +14,7 @@ import accountRoutes from './routes/accountRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 
 import requireAuth from './middleware/requireAuth.js';
+import csrfProtection from './middleware/csrfProtection.js';
 import dashboardController from './controllers/dashboardController.js';
 
 const app = express();
@@ -86,6 +87,7 @@ app.get('/', (req, res) => {
 app.get(
     '/dashboard',
     requireAuth,
+    csrfProtection,
     dashboardController.showDashboard
 );
 

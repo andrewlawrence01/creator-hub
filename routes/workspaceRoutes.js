@@ -6,12 +6,16 @@ import workspaceDetailsController from '../controllers/workspaceDetailsControlle
 import projectController from '../controllers/projectController.js';
 
 import requireAuth from '../middleware/requireAuth.js';
+import csrfProtection from '../middleware/csrfProtection.js';
 
 const router = express.Router();
 
+// Every workspace and project route requires an authenticated user
+// and a valid CSRF token for state-changing POST requests.
 router.use(requireAuth);
+router.use(csrfProtection);
 
-// Workspace creation
+// Workspace creation.
 router.get('/create', workspaceController.showCreateWorkspace);
 
 const workspaceValidation = [
@@ -33,10 +37,7 @@ router.post(
     workspaceController.createWorkspace
 );
 
-
-// Project routes
-
-// Create project
+// Project creation.
 router.get(
     '/:workspaceId/projects/create',
     projectController.showCreateProject
@@ -47,13 +48,13 @@ router.post(
     projectController.createProject
 );
 
-// View projects
+// Project list.
 router.get(
     '/:workspaceId/projects',
     projectController.showProjects
 );
 
-// Edit project routes
+// Project editing.
 router.get(
     '/:workspaceId/projects/:projectId/edit',
     projectController.showEditProject
@@ -64,46 +65,19 @@ router.post(
     projectController.editProject
 );
 
-// Delete a project
+// Project deletion.
 router.post(
     '/:workspaceId/projects/:projectId/delete',
     projectController.deleteProject
 );
 
-// View individual project details
+// Individual project details. Keep this after the more specific routes.
 router.get(
     '/:workspaceId/projects/:projectId',
     projectController.showProjectDetails
 );
 
-// Edit project routes
-router.get(
-    '/:workspaceId/projects/:projectId/edit',
-    projectController.showEditProject
-);
-
-router.post(
-    '/:workspaceId/projects/:projectId/edit',
-    projectController.editProject
-);
-
-// Delete a project
-router.post(
-    '/:workspaceId/projects/:projectId/delete',
-    projectController.deleteProject
-);
-
-router.get(
-    '/:workspaceId/projects/create',
-    projectController.showCreateProject
-);
-
-router.post(
-    '/:workspaceId/projects/create',
-    projectController.createProject
-);
-
-// Workspace details
+// Workspace details.
 router.get(
     '/:workspaceId',
     workspaceDetailsController.showWorkspaceDetails

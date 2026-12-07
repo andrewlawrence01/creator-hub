@@ -27,6 +27,7 @@
             <% } %>
 
             <form action="/workspaces/create" method="POST">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                 <div class="form-group">
                     <label for="workspace_name">Workspace Name</label>
 

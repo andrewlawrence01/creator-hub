@@ -98,6 +98,14 @@ async function showCreateProject(req, res) {
             return res.status(404).send('Workspace not found.');
         }
 
+        if (!canManageProjects(workspace)) {
+            return res.status(403).render('error', {
+                user: req.session.user,
+                statusCode: 403,
+                message: 'You do not have permission to create projects.'
+            });
+        }
+
         res.render('projects/create', {
             user: req.session.user,
             workspace,
@@ -157,6 +165,14 @@ async function createProject(req, res) {
 
         if (!workspace) {
             return res.status(404).send('Workspace not found.');
+        }
+
+        if (!canManageProjects(workspace)) {
+            return res.status(403).render('error', {
+                user: req.session.user,
+                statusCode: 403,
+                message: 'You do not have permission to create projects.'
+            });
         }
 
         if (errors.length > 0) {

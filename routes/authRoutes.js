@@ -2,8 +2,12 @@ import express from 'express';
 import { body } from 'express-validator';
 import authController from '../controllers/authController.js';
 import sessionController from '../controllers/sessionController.js';
+import csrfProtection from '../middleware/csrfProtection.js';
 
 const router = express.Router();
+
+// Protect login, registration, and logout submissions against CSRF.
+router.use(csrfProtection);
 
 // Registration validation rules
 const registrationValidation = [

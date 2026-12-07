@@ -1,0 +1,97 @@
+digraph CreatorHubERD {
+  graph [rankdir=LR, bgcolor="white", pad="0.35", nodesep="0.55", ranksep="1.0", splines=ortho, fontname="Arial", label="CreatorHub — Entity Relationship Diagram", labelloc=t, fontsize=22];
+  node [shape=plain, fontname="Arial"];
+  edge [color="#526579", penwidth=1.25, arrowsize=0.75, fontname="Arial", fontsize=9];
+
+  users [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#315b7d">
+      <TR><TD BGCOLOR="#dcecf8"><B>users</B></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>PK</B> user_id</TD></TR>
+      <TR><TD ALIGN="LEFT">first_name</TD></TR><TR><TD ALIGN="LEFT">last_name</TD></TR>
+      <TR><TD ALIGN="LEFT">email (UNIQUE)</TD></TR><TR><TD ALIGN="LEFT">password_hash</TD></TR>
+      <TR><TD ALIGN="LEFT">global_role</TD></TR><TR><TD ALIGN="LEFT">created_at, updated_at</TD></TR>
+    </TABLE>>];
+  organizations [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#315b7d">
+      <TR><TD BGCOLOR="#dcecf8"><B>organizations</B></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>PK</B> organization_id</TD></TR><TR><TD ALIGN="LEFT">organization_name</TD></TR>
+      <TR><TD ALIGN="LEFT"><B>FK</B> created_by → users.user_id</TD></TR><TR><TD ALIGN="LEFT">created_at</TD></TR>
+    </TABLE>>];
+  workspaces [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#315b7d">
+      <TR><TD BGCOLOR="#dcecf8"><B>workspaces</B></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>PK</B> workspace_id</TD></TR><TR><TD ALIGN="LEFT"><B>FK</B> organization_id → organizations.organization_id (nullable)</TD></TR>
+      <TR><TD ALIGN="LEFT">workspace_name</TD></TR><TR><TD ALIGN="LEFT">workspace_type</TD></TR><TR><TD ALIGN="LEFT">created_at</TD></TR>
+    </TABLE>>];
+  workspace_members [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#315b7d">
+      <TR><TD BGCOLOR="#dcecf8"><B>workspace_members</B></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>PK</B> membership_id</TD></TR><TR><TD ALIGN="LEFT"><B>FK</B> workspace_id → workspaces.workspace_id</TD></TR>
+      <TR><TD ALIGN="LEFT"><B>FK</B> user_id → users.user_id</TD></TR><TR><TD ALIGN="LEFT">workspace_role</TD></TR>
+      <TR><TD ALIGN="LEFT">joined_at</TD></TR><TR><TD ALIGN="LEFT">UNIQUE (workspace_id, user_id)</TD></TR>
+    </TABLE>>];
+  projects [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#39734c">
+      <TR><TD BGCOLOR="#e0f1e4"><B>projects</B></TD></TR><TR><TD ALIGN="LEFT"><B>PK</B> project_id</TD></TR>
+      <TR><TD ALIGN="LEFT"><B>FK</B> workspace_id → workspaces.workspace_id</TD></TR><TR><TD ALIGN="LEFT">project_name, description</TD></TR>
+      <TR><TD ALIGN="LEFT">project_status, start_date, target_date</TD></TR><TR><TD ALIGN="LEFT"><B>FK</B> created_by → users.user_id</TD></TR>
+      <TR><TD ALIGN="LEFT">created_at, updated_at</TD></TR><TR><TD ALIGN="LEFT">UNIQUE (project_id, workspace_id)</TD></TR>
+    </TABLE>>];
+  content_items [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#39734c">
+      <TR><TD BGCOLOR="#e0f1e4"><B>content_items</B></TD></TR><TR><TD ALIGN="LEFT"><B>PK</B> content_id</TD></TR>
+      <TR><TD ALIGN="LEFT"><B>FK</B> workspace_id → workspaces.workspace_id</TD></TR><TR><TD ALIGN="LEFT"><B>FK</B> (project_id, workspace_id) → projects</TD></TR>
+      <TR><TD ALIGN="LEFT">title, description, content_type</TD></TR><TR><TD ALIGN="LEFT">content_status, due_date</TD></TR>
+      <TR><TD ALIGN="LEFT">scheduled_at, published_at</TD></TR><TR><TD ALIGN="LEFT"><B>FK</B> created_by → users.user_id</TD></TR>
+      <TR><TD ALIGN="LEFT">created_at, updated_at</TD></TR>
+    </TABLE>>];
+  tasks [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#8a6b2c">
+      <TR><TD BGCOLOR="#f7edcf"><B>tasks</B></TD></TR><TR><TD ALIGN="LEFT"><B>PK</B> task_id</TD></TR>
+      <TR><TD ALIGN="LEFT"><B>FK</B> workspace_id → workspaces.workspace_id</TD></TR><TR><TD ALIGN="LEFT"><B>FK</B> (project_id, workspace_id) → projects</TD></TR>
+      <TR><TD ALIGN="LEFT"><B>FK</B> (content_id, workspace_id) → content_items</TD></TR><TR><TD ALIGN="LEFT"><B>FK</B> assigned_to → users.user_id (nullable)</TD></TR>
+      <TR><TD ALIGN="LEFT">task_title, description, task_status, priority, due_date</TD></TR><TR><TD ALIGN="LEFT"><B>FK</B> created_by → users.user_id</TD></TR>
+      <TR><TD ALIGN="LEFT">created_at, updated_at</TD></TR>
+    </TABLE>>];
+  comments [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#8a6b2c">
+      <TR><TD BGCOLOR="#f7edcf"><B>comments</B></TD></TR><TR><TD ALIGN="LEFT"><B>PK</B> comment_id</TD></TR>
+      <TR><TD ALIGN="LEFT"><B>FK</B> workspace_id → workspaces.workspace_id</TD></TR><TR><TD ALIGN="LEFT"><B>FK</B> (project_id, workspace_id) → projects</TD></TR>
+      <TR><TD ALIGN="LEFT"><B>FK</B> (content_id, workspace_id) → content_items</TD></TR><TR><TD ALIGN="LEFT"><B>FK</B> (task_id, workspace_id) → tasks</TD></TR>
+      <TR><TD ALIGN="LEFT"><B>FK</B> user_id → users.user_id</TD></TR><TR><TD ALIGN="LEFT">comment_text, created_at, updated_at</TD></TR>
+    </TABLE>>];
+  content_history [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#75508c">
+      <TR><TD BGCOLOR="#eee3f5"><B>content_history</B></TD></TR><TR><TD ALIGN="LEFT"><B>PK</B> history_id</TD></TR>
+      <TR><TD ALIGN="LEFT"><B>FK</B> content_id → content_items.content_id</TD></TR><TR><TD ALIGN="LEFT"><B>FK</B> changed_by → users.user_id</TD></TR>
+      <TR><TD ALIGN="LEFT">change_description</TD></TR><TR><TD ALIGN="LEFT">previous_status, new_status, changed_at</TD></TR>
+    </TABLE>>];
+  content_platforms [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#75508c">
+      <TR><TD BGCOLOR="#eee3f5"><B>content_platforms</B></TD></TR><TR><TD ALIGN="LEFT"><B>PK</B> platform_id</TD></TR>
+      <TR><TD ALIGN="LEFT"><B>FK</B> content_id → content_items.content_id</TD></TR><TR><TD ALIGN="LEFT">platform_name, platform_url</TD></TR>
+      <TR><TD ALIGN="LEFT">publishing_status, published_at, created_at</TD></TR><TR><TD ALIGN="LEFT">UNIQUE (content_id, platform_name)</TD></TR>
+    </TABLE>>];
+
+  users -> organizations [label="created_by"];
+  organizations -> workspaces [label="0..many"];
+  workspaces -> workspace_members [label="1..many"];
+  users -> workspace_members [label="1..many"];
+  workspaces -> projects [label="1..many"];
+  users -> projects [label="created_by"];
+  workspaces -> content_items [label="1..many"];
+  projects -> content_items [label="optional project"];
+  users -> content_items [label="created_by"];
+  workspaces -> tasks [label="1..many"];
+  projects -> tasks [label="optional project"];
+  content_items -> tasks [label="optional content"];
+  users -> tasks [label="assigned_to / created_by"];
+  workspaces -> comments [label="1..many"];
+  projects -> comments [label="optional project"];
+  content_items -> comments [label="optional content"];
+  tasks -> comments [label="optional task"];
+  users -> comments [label="author"];
+  content_items -> content_history [label="1..many"];
+  users -> content_history [label="changed_by"];
+  content_items -> content_platforms [label="1..many"];
+}
