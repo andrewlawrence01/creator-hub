@@ -48,6 +48,99 @@ async function getWorkspaceById(workspaceId, userId) {
     return result.rows[0] || null;
 }
 
+// List members of a workspace. Only call after confirming the requester is a member.
+async function getWorkspaceMembers(workspaceId) {
+    const result = await pool.query(
+        `SELECT
+            u.user_id,
+            u.first_name,
+            u.last_name,
+            u.email,
+            wm.workspace_role,
+            wm.joined_at
+         FROM workspace_members wm
+         INNER JOIN users u ON u.user_id = wm.user_id
+         WHERE wm.workspace_id = $1
+         ORDER BY
+            CASE wm.workspace_role
+                WHEN 'owner' THEN 1
+                WHEN 'admin' THEN 2
+                WHEN 'editor' THEN 3
+                ELSE 4
+            END,
+            u.last_name,
+            u.first_name`,
+        [workspaceId]
+    );
+
+    return result.rows;
+}
+
+// Add an existing registered user to a workspace.
+async function addWorkspaceMember(workspaceId, email, workspaceRole) {
+    const userResult = await pool.query(
+        `SELECT user_id, first_name, last_name, email
+         FROM users
+         WHERE LOWER(email) = LOWER($1)
+         LIMIT 1`,
+        [email]
+    );
+
+    if (userResult.rowCount === 0) {
+        return { status: 'user_not_found' };
+    }
+
+    const member = userResult.rows[0];
+
+    try {
+        await pool.query(
+            `INSERT INTO workspace_members (
+                workspace_id,
+                user_id,
+                workspace_role
+             )
+             VALUES ($1, $2, $3)`,
+            [workspaceId, member.user_id, workspaceRole]
+        );
+    } catch (error) {
+        if (error.code === '23505') {
+            return { status: 'already_member' };
+        }
+        throw error;
+    }
+
+    return { status: 'added', member };
+}
+
+// Change a member's workspace role. Ownership cannot be reassigned here.
+async function updateWorkspaceMemberRole(workspaceId, userId, workspaceRole) {
+    const result = await pool.query(
+        `UPDATE workspace_members
+         SET workspace_role = $3
+         WHERE workspace_id = $1
+           AND user_id = $2
+           AND workspace_role <> 'owner'
+         RETURNING user_id, workspace_role`,
+        [workspaceId, userId, workspaceRole]
+    );
+
+    return result.rowCount > 0;
+}
+
+// Remove a member, but never remove the workspace owner through this action.
+async function removeWorkspaceMember(workspaceId, userId) {
+    const result = await pool.query(
+        `DELETE FROM workspace_members
+         WHERE workspace_id = $1
+           AND user_id = $2
+           AND workspace_role <> 'owner'
+         RETURNING user_id`,
+        [workspaceId, userId]
+    );
+
+    return result.rowCount > 0;
+}
+
 // Create a new workspace
 async function createWorkspace(userId, workspaceName, workspaceType) {
     const client = await pool.connect();
@@ -117,5 +210,9 @@ async function createWorkspace(userId, workspaceName, workspaceType) {
 export default {
     getWorkspacesByUser,
     getWorkspaceById,
+    getWorkspaceMembers,
+    addWorkspaceMember,
+    updateWorkspaceMemberRole,
+    removeWorkspaceMember,
     createWorkspace
 };
